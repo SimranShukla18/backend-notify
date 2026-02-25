@@ -24,10 +24,15 @@ const initDB = async () => {
 
 app.use(async (req, res, next) => {
   try {
-    await initDB();
+    if (!isDBConnected) {
+      await connectDB();
+      isDBConnected = true;
+      console.log("DB connected");
+    }
     next();
   } catch (err) {
-    next(err);
+    console.error("DB ERROR:", err);
+    res.status(500).json({ error: "Database connection failed" });
   }
 });
 
@@ -56,7 +61,7 @@ app.get('/webhook', orderController.verifyWebhook);
 app.post('/webhook', orderController.handleWebhook);
 
 // Health
-app.get('health', (req, res) => {
+app.get('/health', (req, res) => {
   res.status(200).json({
     success: true,
     message: 'Server running on Vercel',
